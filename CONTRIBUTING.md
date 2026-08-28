@@ -76,11 +76,12 @@ below them.
 ## What gets accepted
 
 - Bug fixes with a test that fails before and passes after.
-- New voices — read the defaults rule in the README first: a voice is on by
-  default only when its trigger is unambiguous from telemetry alone, and a
-  voice whose threshold cannot be known in advance ships off, with a
-  calibration flow and a Data-tab readout. "Every default picked by reasoning
-  rather than measurement has turned out wrong on contact with a real lap."
+- New voices — read the defaults rule in the README first: every shipped
+  default is measured on a real rig, never reasoned ("every default picked by
+  reasoning rather than measurement has turned out wrong on contact with a
+  real lap"). A new voice whose threshold cannot be known in advance needs a
+  calibration flow and a Data-tab readout, and its default values need a lap
+  behind them.
 - Core changes that keep the seams: the server ships telemetry and never
   interprets it; the client judges capability by field presence; plugins get
   nothing the bundled ones do not use.

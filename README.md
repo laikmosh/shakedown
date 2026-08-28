@@ -30,7 +30,7 @@ Each voice is driven by something the telemetry actually says:
 | Voice | Driven by | On by default |
 | --- | --- | --- |
 | **Engine** | revs, mapped through the band the car is really driven in | yes |
-| **Road** | suspension movement across all four wheels, weighted by surface | no |
+| **Road** | suspension movement across all four wheels, weighted by surface | yes |
 | **Impacts** | one wheel's suspension crossing a threshold — kerbs | yes |
 | **Shift** | gear engagement, up and down told apart | yes |
 | **Screech** | wheels outrunning the car — wheelspin | yes |
@@ -39,8 +39,8 @@ Each voice is driven by something the telemetry actually says:
 | **Slide** | the car rotating more than the steering asked for | yes † |
 | **Brake** | deceleration in g | yes |
 | **Limiter** | revs against the car's own limit | yes |
-| **Assist** | the TCS / ASM flags | no |
-| **Turbo** | boost collapsing when the throttle shuts | no |
+| **Assist** | the TCS / ASM flags | yes |
+| **Turbo** | boost collapsing when the throttle shuts | yes |
 
 † needs the game to report a steering angle (GT7 1.42 or newer).
 
@@ -51,14 +51,15 @@ filtered noise burst, say) puts most of its energy where the transducer cannot
 move and simply is not felt. Character comes from the envelope, not the
 spectrum.
 
-**Three of the twelve ship switched off**, and the rule behind that decides how
-anything new gets added: a voice is on by default only when its trigger is
-unambiguous from the telemetry alone. A voice ships off when its threshold
-depends on a number nobody can know in advance — how much *your* suspension
-moves on *your* surfaces — and those come with a calibration flow and a live
-readout in the Data tab instead of a guess. An effect that fires constantly is
-worse than one that never fires: it is felt as noise, and it drowns the ones
-that are right.
+**Every default is measured, never reasoned**, and that rule decides how
+anything new gets added. The shipped tuning is the complete working setup from
+the reference rig — a seat shaker resonant around 32 Hz, calibrated over real
+GT7 laps — because every default this project ever picked by reasoning turned
+out wrong on contact with a real lap. An effect that fires constantly is worse
+than one that never fires: it is felt as noise, and it drowns the ones that
+are right. The thresholds that depend on *your* hardware and *your* driving —
+road texture, impacts, slip — each have a calibrate-from-driving flow and a
+live readout in the Data tab to re-fit them to your rig in seconds.
 
 ## Install
 

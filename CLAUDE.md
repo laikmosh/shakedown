@@ -26,9 +26,12 @@ gotchas that are not visible from the code alone.
 6. **Version lives in `shakedown/__init__.py` only.** pyproject reads it
    dynamically; `tests/test_versions.py` forces client/package.json and the
    bundled plugin manifests to match. Bump all together.
-7. **Every default is measured, not reasoned.** The README's rule: a voice
-   ships on only when its trigger is unambiguous from telemetry alone.
-   History says every reasoned default was wrong on contact with a real lap.
+7. **Every default is measured, not reasoned.** The shipped tuning in
+   `client/src/lib/defaults.js` IS the reference rig's working setup (baked
+   from a live rig 2026-08-28; all twelve voices on, revlimit on `flag`).
+   History says every reasoned default was wrong on contact with a real lap —
+   so retune defaults from a rig, never from an armchair, and keep
+   `defaults.test.js`'s invariants passing.
 
 ## Environment gotchas
 

@@ -198,7 +198,7 @@ export const GUIDE = {
       ['Frequency', 'Pitch.'],
       ['Level', 'Strength.'],
     ],
-    needs: 'Off by default because it is unproven whether these bits mean "intervening" or merely "switched on". Watch them in the Data tab through one corner: blipping means it will work, sitting on for a whole lap means it would pulse forever.',
+    needs: 'On real cars the TCS bit blips with the intervention, which is what earned this its place in the default mix — but a bit that instead sits on for a whole lap would pulse forever. If it drones, watch both bits in the Data tab through one corner and mute the voice for that car.',
   },
 
   boost: {
@@ -212,6 +212,6 @@ export const GUIDE = {
       ['Level', 'Strength of a full dump.'],
       ['Decay', 'The length of the sigh.'],
     ],
-    needs: 'Off by default, and silent on a naturally aspirated car. The boost field has no documented unit, so the threshold has to be set against a number you have actually seen.',
+    needs: 'Silent on a naturally aspirated car by construction — it triggers on a rise above the car\'s own off-throttle floor. The boost field has no documented unit, so if a turbo car dumps without being felt, set the threshold against the measured figure in the Data tab.',
   },
 };

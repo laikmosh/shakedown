@@ -368,7 +368,7 @@
           const s = derivedState();
           return `TCS ${s.tcs ? 'on' : 'off'} · ASM ${s.asm ? 'on' : 'off'}`;
         }}
-        sourceHint="The nearest thing GT7 offers to an ABS pulse — there is no ABS flag in the stream, and inventing one would be a lie the seat tells your feet. Off by default because it is unproven whether these bits mean 'intervening' or merely 'switched on'; watch the live reading through one corner and it will be obvious."
+        sourceHint="The nearest thing GT7 offers to an ABS pulse — there is no ABS flag in the stream, and inventing one would be a lie the seat tells your feet. On real cars the TCS bit blips with the intervention; if it instead sits on for a whole lap on one of yours, it is reporting a setting — watch the live reading through one corner and it will be obvious."
         sources={[
           { key: 'tcs', name: 'TCS', hint: 'Traction control.' },
           { key: 'asm', name: 'ASM', hint: 'Stability management.' },

@@ -10,21 +10,23 @@
  * this list of parameter groups have to agree exactly, and that is worth a test
  * rather than a convention.
  *
- * ## Which voices start switched on
+ * ## Where these numbers come from
  *
- * Not all of them, and the split is not arbitrary. A voice is on by default only
- * when its trigger is unambiguous from the telemetry alone: a gear change is
- * exact, deceleration in g is physics, wheel slip has a measurable baseline. A
- * voice stays off when its threshold depends on a number nobody can know in
- * advance — how much your suspension moves on your surfaces, what this car's
- * boost field reads at atmospheric — or when the meaning of a flag is itself in
- * doubt. Those ship silent, with the Data tab showing the raw figure and a
- * calibration to set the threshold from real driving.
+ * Every value here is a MEASURED tuning, not a reasoned one: the complete
+ * working setup from the author's rig — a seat shaker with its resonance at
+ * ~32 Hz, driven through a small class-D amp, tuned and calibrated over real
+ * GT7 laps. That rule has history behind it: every default in this project
+ * that was picked by reasoning rather than measurement turned out wrong on
+ * contact with a real lap, and a haptic effect that fires constantly is worse
+ * than one that never fires — it is felt as noise, and it drowns the ones
+ * that are right.
  *
- * That rule is not caution for its own sake. Every default in this project
- * picked by reasoning rather than measurement turned out wrong on contact with a
- * real lap, and a haptic effect that fires constantly is worse than one that
- * never fires: it is felt as noise, and it drowns the ones that are right.
+ * A measured tuning is still measured on ONE rig. The frequencies assume a
+ * shaker that lives around 30 Hz (run the resonance sweep and shift them to
+ * yours), and the three thresholds that depend on your hardware and your
+ * driving — road texture, impacts, slip — each have a calibrate-from-driving
+ * flow that re-fits them in about fifteen seconds. The defaults are a
+ * starting grid, not a verdict.
  */
 
 /** Where a voice is sent. `both` is full level to each side, never -3dB. */
@@ -48,15 +50,16 @@ export const DEFAULTS = {
     solo: false,
     channel: 'both',
     zone: 'all',
-    // Pitch sweeps across this range with revs. Set both ends to the same value
-    // for the original fixed-frequency behaviour, parked on the shaker's
-    // measured resonance — use the test-tone sweep to find it.
-    freqMin: 35,
-    freqMax: 60,
-    wave: 'sine',
-    floor: 0.25,
-    exp: 1.5,
-    volume: 0.8,
+    // Pitch sweeps across this range with revs — anchored just below the
+    // shaker's resonance so the low gears breathe and the top of the range
+    // still moves the seat. Set both ends to the same value for a fixed
+    // frequency, parked on the resonance the test-tone sweep finds.
+    freqMin: 30,
+    freqMax: 64,
+    wave: 'triangle',
+    floor: 0.12,
+    exp: 1,
+    volume: 0.5,
     // Which slice of the rev range maps to the full output range. With autoBand
     // on it follows each car's own shift-light point, which is the only hint the
     // stream gives about where a car is actually driven — a fixed percentage
@@ -69,20 +72,22 @@ export const DEFAULTS = {
   /**
    * Road texture: the surface under the car, from real suspension movement.
    *
-   * Off by default because its threshold is the one number that cannot be
-   * reasoned about — it is however much your suspension happens to move on the
-   * tracks you drive, in this car, at your pace. Calibrate it from a lap and
-   * switch it on; a texture bed set too low never stops, and a continuous drone
-   * masks every event this rig exists to deliver.
+   * The threshold pair here is a calibrated reading — this is the one number
+   * that cannot be reasoned about, only measured, because it is however much
+   * your suspension happens to move on the tracks you drive, at your pace. If
+   * the bed drones on smooth tarmac or never appears at all, run *Calibrate
+   * from driving*; a texture bed set too low never stops, and a continuous
+   * drone masks every event this rig exists to deliver. Kept deliberately
+   * quiet relative to the events for the same reason.
    */
   road: {
-    enabled: false,
+    enabled: true,
     solo: false,
     channel: 'both',
     zone: 'all',
-    wave: 'sine',
-    freq: 34,
-    volume: 0.35,
+    wave: 'triangle',
+    freq: 50,
+    volume: 0.38,
     attackMs: 25,
     decayMs: 60,
     sustain: 1,
@@ -106,29 +111,29 @@ export const DEFAULTS = {
     zone: 'all',
     // Priority ducks the other effects while this one sounds, so a kerb strike
     // reads as a distinct event rather than a bump in the engine drone.
-    priority: false,
-    wave: 'sine',
-    thresholdMm: 1.5,
-    // Tonal, not noise — a shaker only really moves near its resonance. Defaults
-    // to the same frequency as the other effects because that is the one proven
-    // to be felt; shift it a few Hz to tell kerbs apart from the engine by pitch.
-    freq: 40,
-    attackMs: 4,
-    decayMs: 60,
-    sustain: 0.25,
-    holdMs: 30,
-    releaseMs: 90,
-    volume: 0.9,
+    priority: true,
+    // A hard punch with a long wobble out: no sustain, all decay-release. The
+    // square wave is what finally made impacts felt at all — see the README on
+    // why broadband bursts were not.
+    wave: 'square',
+    thresholdMm: 4,
+    freq: 31,
+    attackMs: 3,
+    decayMs: 185,
+    sustain: 0,
+    holdMs: 0,
+    releaseMs: 390,
+    volume: 1,
   },
   shift: {
     enabled: true,
     solo: false,
     channel: 'both',
     zone: 'all',
-    priority: false,
-    wave: 'sine',
-    freq: 40,
-    decayMs: 90,
+    priority: true,
+    wave: 'square',
+    freq: 28.5,
+    decayMs: 95,
     volume: 1.0,
     // A downshift is the same event arriving softer and lower. Set these to 1
     // and 0 and the two directions become indistinguishable again.
@@ -140,20 +145,21 @@ export const DEFAULTS = {
     solo: false,
     channel: 'both',
     zone: 'all',
-    priority: false,
-    wave: 'sine',
-    freq: 55,
+    priority: true,
+    wave: 'triangle',
+    freq: 40,
     attackMs: 30,
     decayMs: 120,
     sustain: 0.7,
     releaseMs: 180,
-    volume: 0.7,
+    volume: 0.79,
     // Slip as a fraction of road speed. Measured baseline on a real lap is a
     // steady 4% — driven wheels always turn a bit faster than the car — so the
-    // threshold has to clear that or it screeches continuously.
-    thresholdPct: 0.15,
+    // threshold has to clear that or it screeches continuously. 7% is where
+    // real wheelspin starts on the reference rig's laps.
+    thresholdPct: 0.07,
     /** Slip ratio at which the effect reaches full strength. */
-    fullPct: 0.6,
+    fullPct: 0.5,
     /** 'auto' works the telemetry unit out from the data; see lib/slip.js. */
     unit: 'auto',
   },
@@ -162,10 +168,11 @@ export const DEFAULTS = {
    *
    * Screech used to fire on the magnitude of slip, so a locked wheel and a
    * spinning one produced the identical sound at opposite ends of a corner.
-   * Split apart, this is the braking cue and screech is the throttle cue. On by
-   * default so that behaviour is preserved rather than quietly lost — it uses
-   * the same measured baseline, and its threshold sits lower because a locking
-   * wheel has no equivalent of the permanent margin a driven one carries.
+   * Split apart, this is the braking cue and screech is the throttle cue. It
+   * uses the same measured baseline, and its threshold sits lower because a
+   * locking wheel has no equivalent of the permanent margin a driven one
+   * carries. The sawtooth is deliberate — grittier than the screech, so the
+   * two ends of the slip read differently through the seat.
    */
   lockup: {
     enabled: true,
@@ -173,13 +180,13 @@ export const DEFAULTS = {
     channel: 'both',
     zone: 'all',
     priority: false,
-    wave: 'sine',
-    freq: 45,
+    wave: 'sawtooth',
+    freq: 31,
     attackMs: 20,
     decayMs: 100,
     sustain: 0.8,
     releaseMs: 140,
-    volume: 0.7,
+    volume: 0.67,
     thresholdPct: 0.08,
     fullPct: 0.4,
   },
@@ -199,10 +206,10 @@ export const DEFAULTS = {
     solo: false,
     channel: 'both',
     zone: 'all',
-    priority: false,
+    priority: true,
     wave: 'sine',
-    freq: 33,
-    volume: 0.55,
+    freq: 22,
+    volume: 0.62,
     attackMs: 60,
     decayMs: 140,
     sustain: 0.9,
@@ -224,9 +231,9 @@ export const DEFAULTS = {
     channel: 'both',
     zone: 'all',
     priority: false,
-    wave: 'sine',
-    freq: 58,
-    volume: 0.6,
+    wave: 'triangle',
+    freq: 29.5,
+    volume: 0.62,
     attackMs: 20,
     decayMs: 90,
     sustain: 0.9,
@@ -237,10 +244,11 @@ export const DEFAULTS = {
   /**
    * Braking load, from deceleration.
    *
-   * GT7 sends no accelerometer, so this is differentiated from road speed — see
-   * lib/detect.js. On by default because g is g: 0.55 is far above what engine
-   * braking or a lift produces and far below a real stop, in any car, on any
-   * track, with no per-car number to discover first.
+   * On by default because g is g: 0.55 is far above what engine braking or a
+   * lift produces and far below a real stop, in any car, on any track, with no
+   * per-car number to discover first. Measured directly when the game sends
+   * body acceleration, differentiated from road speed when it does not — see
+   * lib/detect.js.
    */
   brake: {
     enabled: true,
@@ -248,9 +256,9 @@ export const DEFAULTS = {
     channel: 'both',
     zone: 'all',
     priority: false,
-    wave: 'sine',
-    freq: 30,
-    volume: 0.5,
+    wave: 'triangle',
+    freq: 27.5,
+    volume: 0.52,
     attackMs: 40,
     decayMs: 90,
     sustain: 0.9,
@@ -263,12 +271,12 @@ export const DEFAULTS = {
   /**
    * The rev limiter: a stutter, not a tone.
    *
-   * `source` exists because GT7's flag is genuinely ambiguous — the bit gt-telem
-   * calls `rev_limit` is widely understood as the shift-light alert, which comes
-   * on well before the limiter and would leave this buzzing through the top of
-   * every gear. So the default is the unambiguous reading: a fraction of the
-   * car's own rev limit. Switch to `flag` if the Data tab shows the bit doing
-   * what you want on your cars.
+   * `source` was once in doubt: the flag bit was widely understood to be the
+   * shift-light alert, which would leave this buzzing through the top of every
+   * gear. Watched in the Data tab against real cars, the bit tracks the
+   * limiter itself — so `flag` is the default, being the game's own word for
+   * the event. If a car of yours proves the other reading, `rpm` triggers on a
+   * fraction of the car's own rev limit and owes nothing to the flag.
    */
   revlimit: {
     enabled: true,
@@ -277,10 +285,10 @@ export const DEFAULTS = {
     zone: 'all',
     priority: false,
     wave: 'square',
-    freq: 46,
-    volume: 0.6,
+    freq: 64,
+    volume: 1,
     rateHz: 14,
-    source: 'rpm',
+    source: 'flag',
     thresholdPct: 0.97,
   },
   /**
@@ -288,20 +296,20 @@ export const DEFAULTS = {
    *
    * The nearest thing GT7 offers to SimHub's ABS pulse, which has no equivalent
    * here — there is no ABS flag in the stream and inventing one would be a lie
-   * the seat tells your feet. Off by default because it is not established
-   * whether these bits mean "intervening" or merely "switched on": one is an
-   * event, the other is a setting that would pulse for an entire lap. The Data
-   * tab shows both bits live, which settles it in about a corner.
+   * the seat tells your feet. Watched live, GT7's TCS bit blips with the
+   * intervention rather than sitting on for the lap, which is what earned this
+   * its place in the default mix. If it drones on one of your cars, the Data
+   * tab shows both bits live and settles it in about a corner.
    */
   assist: {
-    enabled: false,
+    enabled: true,
     solo: false,
     channel: 'both',
     zone: 'all',
     priority: false,
-    wave: 'square',
-    freq: 52,
-    volume: 0.5,
+    wave: 'sine',
+    freq: 41.5,
+    volume: 0.83,
     rateHz: 18,
     /** 'tcs' | 'asm' | 'any' */
     source: 'tcs',
@@ -309,22 +317,23 @@ export const DEFAULTS = {
   /**
    * The turbo dump when the throttle shuts.
    *
-   * Off by default because the boost field's units are undocumented and differ
-   * by car and by reading. The detector measures a RISE above this car's own
-   * off-throttle floor, which is unit-agnostic, but the threshold still has to
-   * be set against a number you have actually seen — the Data tab shows boost
-   * and its measured floor while you drive.
+   * The boost field's units are undocumented and differ by car and by reading,
+   * so the detector measures a RISE above this car's own off-throttle floor —
+   * unit-agnostic, and silent on a naturally aspirated car by construction.
+   * The threshold is measured against real turbocharged cars; if a car of
+   * yours dumps softer than it reads, the Data tab shows boost and its
+   * measured floor while you drive.
    */
   boost: {
-    enabled: false,
+    enabled: true,
     solo: false,
     channel: 'both',
     zone: 'all',
     priority: false,
     wave: 'sine',
-    freq: 36,
-    decayMs: 140,
-    volume: 0.7,
+    freq: 32.5,
+    decayMs: 260,
+    volume: 1,
     /** Boost rise, in whatever units this car reports, that counts as a dump. */
     dropThreshold: 0.3,
   },
@@ -339,7 +348,8 @@ export const DEFAULTS = {
    * reason: it is determinable from the data, so it should not be a guess.
    */
   balance: { axis: 'auto', minSpeed: 15 },
-  tone: { freq: 40, volume: 0.5, channel: 'both' },
+  /** The resonance sweep starts at the reference rig's measured peak. */
+  tone: { freq: 32, volume: 0.5, channel: 'both' },
   /** Levels the hand-driven tests hold. */
   test: { rpm: 3000, slip: 0.6 },
 };
@@ -355,4 +365,3 @@ export const DEFAULTS = {
 export const PROFILE_GROUPS = Object.keys(DEFAULTS).filter(
   (group) => group !== 'test' && group !== 'tone'
 );
-

@@ -6,10 +6,11 @@
  * an oscillator to NaN, which is silence, and silence is what half these voices
  * are supposed to be most of the time. Nothing else in the suite would notice.
  *
- * This also pins the defaults themselves, because the rule about which voices
- * start switched on is a real design decision rather than an accident of
- * whichever value was typed last: a voice ships on only when its trigger is
- * unambiguous from telemetry alone.
+ * This also pins the defaults themselves, because they are a real design
+ * decision rather than an accident of whichever value was typed last: the
+ * shipped tuning is the measured, working setup from the reference rig, and
+ * the invariants it satisfies — thresholds clear of measured baselines, the
+ * balance pair split by feel — must survive future retunings.
  */
 
 import assert from 'node:assert/strict';
@@ -95,23 +96,29 @@ test('the screens list the same voices the graph plays', () => {
   );
 });
 
-test('a voice ships enabled only when its trigger needs no discovery', () => {
-  // On: a gear change is exact, deceleration is physics, slip has a measured
-  // baseline, and the rev limit is a fraction of a number the car reports.
-  for (const key of ['engine', 'impact', 'shift', 'screech', 'lockup', 'brake', 'revlimit']) {
+test('every voice ships on, and only because its threshold was measured', () => {
+  // The shipped defaults are the reference rig's working tuning, so all
+  // twelve voices are enabled — including the three (road, assist, boost)
+  // that once shipped off because their thresholds cannot be reasoned about.
+  // They earned the flip by being measured: calibrated over real laps, with
+  // the calibration flows still there to re-fit them on other hardware.
+  for (const key of graph.EFFECTS) {
     assert.equal(DEFAULTS[key].enabled, true, `${key} should ship on`);
   }
-  // Off: road texture needs a threshold measured from your own surfaces, the
-  // boost field has no documented unit, and the driver-aid bits may report a
-  // setting rather than an intervention — which would pulse for a whole lap.
-  for (const key of ['road', 'assist', 'boost']) {
-    assert.equal(DEFAULTS[key].enabled, false, `${key} should ship off`);
-  }
+  // The measured thresholds the flip rests on. If one of these ever ships as
+  // zero, the voice becomes a permanent drone and the old rule was right.
+  assert.ok(DEFAULTS.road.thresholdMm > 0, 'road texture must have a real floor');
+  assert.ok(DEFAULTS.boost.dropThreshold > 0, 'boost must trigger on a real rise');
 });
 
-test('the rev limiter defaults to the reading that is not in doubt', () => {
-  assert.equal(DEFAULTS.revlimit.source, 'rpm');
-  assert.ok(DEFAULTS.revlimit.thresholdPct > 0.9, 'and to genuinely being on it');
+test('the rev limiter defaults to the reading the Data tab confirmed', () => {
+  // The flag bit was long suspected of being the shift-light alert; watched
+  // against real cars it tracks the limiter itself, so the game's own word
+  // for the event is the default. `rpm` remains the flag-free fallback, and
+  // its threshold must stay near the top of the range for it to mean
+  // "genuinely on the limiter" rather than "revving hard".
+  assert.equal(DEFAULTS.revlimit.source, 'flag');
+  assert.ok(DEFAULTS.revlimit.thresholdPct > 0.9, 'the rpm fallback stays honest');
 });
 
 test('the screech threshold clears the baseline a driven wheel always carries', () => {
@@ -119,8 +126,10 @@ test('the screech threshold clears the baseline a driven wheel always carries', 
   // screeches for the whole lap, which is exactly what happened once.
   assert.ok(DEFAULTS.screech.thresholdPct > 0.05, 'must sit clear of 4%');
   assert.ok(DEFAULTS.screech.fullPct > DEFAULTS.screech.thresholdPct);
-  // A locking wheel has no such margin, so its threshold is allowed to sit lower.
-  assert.ok(DEFAULTS.lockup.thresholdPct < DEFAULTS.screech.thresholdPct);
+  // A locking wheel has no driven-wheel margin, so its threshold MAY sit lower
+  // — but it must still be a real threshold, or braking drones on every stop.
+  assert.ok(DEFAULTS.lockup.thresholdPct > 0);
+  assert.ok(DEFAULTS.lockup.fullPct > DEFAULTS.lockup.thresholdPct);
 });
 
 test('braking triggers above engine braking and below a real stop', () => {

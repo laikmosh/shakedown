@@ -393,8 +393,8 @@ test('engine gain is scheduled, and rises monotonically to redline', async () =>
     assert.ok(levels[i] > levels[i - 1], `level must rise: ${levels}`);
   }
   // Idle sits on the floor, redline reaches full level.
-  assert.ok(Math.abs(levels[0] - 0.25 * 0.8) < 1e-9);
-  assert.ok(Math.abs(levels[4] - 0.8) < 1e-9);
+  assert.ok(Math.abs(levels[0] - params.engine.floor * params.engine.volume) < 1e-9);
+  assert.ok(Math.abs(levels[4] - params.engine.volume) < 1e-9);
 });
 
 test('engine pitch sweeps with revs, and holds still when the range is closed', async () => {
@@ -438,12 +438,13 @@ test('the rev band maps the part of the range actually driven in', async () => {
   params.engine.rpmFloorPct = 8000 / REDLINE;
   const banded = levelAt(REDLINE) - levelAt(8000);
 
+  const idle = params.engine.floor * params.engine.volume;
   assert.ok(banded > wholeRange * 2, `band ${banded} should dwarf ${wholeRange}`);
-  assert.ok(Math.abs(levelAt(8000) - 0.25 * 0.8) < 1e-9, 'the band floor reads as idle');
-  assert.ok(Math.abs(levelAt(REDLINE) - 0.8) < 1e-9, 'and its top reads as full');
+  assert.ok(Math.abs(levelAt(8000) - idle) < 1e-9, 'the band floor reads as idle');
+  assert.ok(Math.abs(levelAt(REDLINE) - params.engine.volume) < 1e-9, 'and its top reads as full');
 
   // Below the band is idle, not negative.
-  assert.ok(Math.abs(levelAt(2000) - 0.25 * 0.8) < 1e-9);
+  assert.ok(Math.abs(levelAt(2000) - idle) < 1e-9);
 });
 
 test('engine curve is non-linear, so it does not feel flat until redline', () => {
@@ -494,8 +495,11 @@ test('the auto band follows the car, so a race car actually sweeps', async () =>
   // rather than a corner of it.
   const fullRange = params.engine.freqMax - params.engine.freqMin;
   assert.ok(autoSwing > fullRange * 0.9, `expected a near-full sweep, got ${autoSwing}`);
+  // Most of the available swing (floor to full, at this volume), whatever the
+  // shipped defaults happen to set those to.
+  const availableSwing = params.engine.volume * (1 - params.engine.floor);
   assert.ok(
-    autoHigh.level - autoLow.level > 0.5,
+    autoHigh.level - autoLow.level > availableSwing * 0.8,
     'and level should change by a lot, not a little'
   );
 
@@ -623,7 +627,7 @@ test('an impact is a tone at the configured frequency, not noise', async () => {
   const osc = fresh.find((n) => n.kind === 'oscillator');
   assert.ok(osc, 'must play a tone');
   assert.equal(osc.frequency.value, 47);
-  assert.equal(osc.type, 'sine');
+  assert.equal(osc.type, params.impact.wave);
   assert.equal(fresh.find((n) => n.kind === 'bufferSource'), undefined, 'no noise');
   assert.equal(fresh.find((n) => n.kind === 'biquad'), undefined, 'no filter needed');
   assert.ok(osc.started && osc.stopped, 'shot must be scheduled and released');
@@ -715,7 +719,7 @@ test('impact strength scales with how hard the wheel was hit', async () => {
   assert.ok(Math.abs(peakFor(99) - 1) < 1e-9, 'capped so one hit cannot swamp the mix');
 });
 
-test('a gear shift is a short sine punch at the configured frequency', async () => {
+test('a gear shift is a short tonal punch at the configured frequency', async () => {
   const ctx = await graph.start(params);
   const before = ctx.created.length;
   params.shift.freq = 42;
@@ -723,7 +727,7 @@ test('a gear shift is a short sine punch at the configured frequency', async () 
 
   const fresh = ctx.created.slice(before);
   const osc = fresh.find((n) => n.kind === 'oscillator');
-  assert.equal(osc.type, 'sine');
+  assert.equal(osc.type, params.shift.wave);
   assert.equal(osc.frequency.value, 42);
 
   const gain = fresh.find((n) => n.kind === 'gain');
@@ -741,6 +745,9 @@ test('a prioritised event ducks the others, then lets them back', async () => {
   // so these params carry scheduling history from earlier tests.
   const shiftDuckCalls = ducks.shift.gain.calls.length;
   params.shift.priority = true;
+  // Impact ships prioritised too, and peers share the front — force it back to
+  // the crowd so this test sees it ducked like the rest.
+  params.impact.priority = false;
   graph.fireShift(params);
 
   assert.equal(ducks.engine.gain.last('setTargetAtTime')[1], params.duck.amount);
@@ -755,12 +762,14 @@ test('a prioritised event ducks the others, then lets them back', async () => {
 test('without priority nothing ducks', async () => {
   const ctx = await graph.start(params);
   const { ducks } = topology(ctx);
+  params.shift.priority = false;
+  params.impact.priority = false;
   const before = ducks.engine.gain.calls.length;
 
   graph.fireShift(params);
   graph.fireImpact(4, params);
 
-  assert.equal(ducks.engine.gain.calls.length, before, 'default must change nothing');
+  assert.equal(ducks.engine.gain.calls.length, before, 'unprioritised must change nothing');
 });
 
 test('two prioritised effects do not duck each other', async () => {
@@ -1123,9 +1132,10 @@ test('a hand-held voice test overrides telemetry and opens the gate', async () =
 
 test('solo and mute cover every voice, not just the original four', async () => {
   await graph.start(params);
-  // Road ships muted, so soloing it as-is is the degenerate case: a solo on
-  // something that cannot sound silences everything, which is correct and worth
-  // pinning down since it looks like a bug from the driver's seat.
+  // A muted solo is the degenerate case: a solo on something that cannot sound
+  // silences everything, which is correct and worth pinning down since it
+  // looks like a bug from the driver's seat.
+  params.road.enabled = false;
   params.road.solo = true;
   for (const key of graph.EFFECTS) {
     assert.equal(graph.effectAudible(key, params), false, `${key} with a muted solo`);
