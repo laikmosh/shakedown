@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+# PyPI name. The import package is `shakedown`; the distribution carries the
+# suffix because bare "shakedown" is squatted by an abandoned test tool.
+name = "shakedown-haptics"
+description = "Game telemetry in, bass-shaker audio out — synthesized on your phone."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "Pancho Wa" }]
+keywords = ["haptics", "bass-shaker", "sim-racing", "telemetry", "gt7", "tactile"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Web Environment",
+  "Intended Audience :: End Users/Desktop",
+  "Programming Language :: Python :: 3",
+  "Topic :: Games/Entertainment :: Simulation",
+]
+dynamic = ["version"]
+
+# No audio libraries by design — all synthesis happens in the phone's browser.
+dependencies = [
+  # Web layer: HTTP endpoints, WebSocket fan-out, static client hosting.
+  # uvicorn[standard] brings the websockets implementation FastAPI needs.
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.32",
+  # Salsa20 for the GT7 source's decryption (BSD-licensed; see the note in
+  # shakedown/sources/builtin/gt7/crypto.py on why nothing heavier).
+  "pycryptodome>=3.19",
+]
+
+[project.urls]
+Homepage = "https://github.com/laikmosh/shakedown"
+Issues = "https://github.com/laikmosh/shakedown/issues"
+
+[project.scripts]
+shakedown = "shakedown.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "shakedown.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["shakedown*"]
+
+[tool.setuptools.package-data]
+# Bundled plugin manifests, and the built client (client/dist is copied to
+# shakedown/static by the release build — see CONTRIBUTING.md).
+shakedown = ["sources/builtin/*/plugin.json", "static/**/*"]

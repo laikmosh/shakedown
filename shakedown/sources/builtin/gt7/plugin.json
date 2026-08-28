@@ -1,0 +1,18 @@
+{
+  "id": "gt7",
+  "name": "Gran Turismo 7",
+  "version": "2.0.0",
+  "game": "Gran Turismo 7 (PS5 / PS4, update 1.42+ for the extended fields)",
+  "description": "Live telemetry from a PlayStation on the local network. Sends the console a heartbeat and decrypts the 60Hz stream it answers with, negotiating the richest packet format the console supports.",
+  "author": "Shakedown",
+  "settings": [
+    {
+      "key": "ps5_ip",
+      "label": "PlayStation IP address",
+      "type": "ip",
+      "required": true,
+      "placeholder": "192.168.1.50",
+      "help": "Where the telemetry heartbeat is sent. Give the console a DHCP reservation so the address stays put. Required: the console only streams to whoever heartbeats it, and this app never scans the network looking for one."
+    }
+  ]
+}

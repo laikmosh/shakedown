@@ -1,0 +1,15 @@
+# For when this directory becomes its own repository. Inside the parent
+# monorepo the parent's .gitignore also applies.
+__pycache__/
+*.pyc
+*.egg-info/
+dist/
+build/
+node_modules/
+client/dist/
+# The built client is copied here at release/build time, never committed.
+shakedown/static/
+# Runtime state of a source checkout run with --data-dir ./data
+data/
+.venv/
+.DS_Store

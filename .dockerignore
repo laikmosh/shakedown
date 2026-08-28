@@ -1,0 +1,15 @@
+.git
+.DS_Store
+**/node_modules
+# Always built fresh in the node stage; a stale local build must never leak in.
+client/dist
+# A locally built static dir must not leak in either — the image's copy comes
+# from the node stage.
+shakedown/static
+# Recorded telemetry sessions and settings are volume-mounted at runtime.
+data
+**/__pycache__
+*.pyc
+*.log
+tests
+docs

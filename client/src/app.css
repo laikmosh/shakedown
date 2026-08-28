@@ -1,0 +1,138 @@
+:root {
+  --bg: #0b0e12;
+  --panel: #151a21;
+  --line: #252c36;
+  --fg: #e8edf3;
+  --dim: #8b97a6;
+  --accent: #4fd1c5;
+  --warn: #f6b93b;
+
+  color-scheme: dark;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+* {
+  box-sizing: border-box;
+  /* The rig is a phone held in a mount: double-tap zoom is only ever an accident. */
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  overscroll-behavior: none;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* ---------------------------------------------------------------------------
+   Tuning controls.
+
+   Global rather than scoped because the Tune page is now one panel per voice,
+   and five components each carrying a private copy of the same six rules is how
+   they drift apart. Anything specific to a single voice stays in its own file.
+   --------------------------------------------------------------------------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 0.85rem;
+  padding: 0.9rem 1rem;
+}
+.panel h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+.hint {
+  color: var(--dim);
+  font-size: 0.8rem;
+  margin: 0 0 0.5rem;
+  line-height: 1.45;
+}
+.hint.muted-note {
+  color: var(--warn);
+  margin: 0.1rem 0 0;
+}
+.panel button {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--fg);
+  border-radius: 0.55rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.9rem;
+}
+.panel button.on {
+  background: var(--accent);
+  color: #06131a;
+  border-color: transparent;
+}
+.panel button.off {
+  color: var(--dim);
+}
+.toggle {
+  width: 100%;
+  margin: 0.35rem 0 0.5rem;
+  padding: 0.85rem;
+}
+/* Knobs pack horizontally, which is the point: a whole envelope on one line
+   instead of five full-width sliders. auto-fit keeps them on one row where
+   there is space and wraps rather than shrinking below a grabbable size. */
+.knobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.6rem, 1fr));
+  gap: 0.15rem;
+  margin: 0.2rem 0 0.1rem;
+}
+.effectrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0;
+}
+
+/* The scope is the feedback for every control beneath it, and on a phone the
+   two are never on screen together — by the time you reach the release knob the
+   picture has scrolled away. Pinning it under the voice tabs keeps cause and
+   effect visible at once, which is the whole reason it exists. */
+.sticky {
+  position: sticky;
+  top: var(--subtab-h, 3.4rem);
+  z-index: 1;
+  margin: -0.3rem -0.4rem 0.2rem;
+  padding: 0.3rem 0.4rem 0.4rem;
+  background: var(--panel);
+  box-shadow: 0 0.6rem 0.6rem -0.4rem var(--panel);
+}
+.btns {
+  display: flex;
+  gap: 0.4rem;
+}
+
+@media (pointer: coarse) {
+  .knobs {
+    grid-template-columns: repeat(auto-fit, minmax(4rem, 1fr));
+    gap: 0.25rem;
+  }
+}
+
+/* Touch: no cursor to aim with, and a fingertip covers what it is pressing.
+   Apple's floor is 44pt; the rig is used with a hand coming off a wheel, so
+   every button gets at least that whether or not its own styles say so. */
+@media (pointer: coarse) {
+  button {
+    min-height: 2.75rem;
+  }
+}
