@@ -1,7 +1,7 @@
 {
   "id": "replay",
   "name": "Replay",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "game": "None — a recorded session, looped",
   "description": "Loops a JSONL telemetry recording at its original cadence. Capture a lap once with recording enabled (--record, or RECORD_PATH), then tune against real data forever — kerb strikes, full-throttle shifts and all — with the game off.",
   "author": "Shakedown",

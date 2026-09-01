@@ -169,6 +169,100 @@ export function createTextureTracker({ smoothing = 0.15 } = {}) {
 }
 
 /**
+ * Collisions: the impact the suspension cannot see.
+ *
+ * The impact detector reads suspension travel, which is the right signal for a
+ * kerb and the wrong one for a wall — GT7 resolves a crash by killing the
+ * car's velocity, and the wheels barely move while it happens. What a crash
+ * does produce is a step in the body-acceleration vector that nothing done
+ * with the pedals can: braking and cornering build grip over tenths of a
+ * second, a wall arrives in one frame. So the trigger is the per-frame CHANGE
+ * of the acceleration vector, in g — any direction, since being rear-ended,
+ * side-swiped or dropped off a jump are all impacts — normalised to one 60Hz
+ * frame so a dropped packet cannot double the reading. Working on the change
+ * rather than the level also means a downforce car cornering at 3g steady
+ * cannot trip it, and a hit WHILE cornering at 3g still does.
+ *
+ * Measured from `surge`/`sway`/`heave` when the console sends body
+ * acceleration, and differentiated from road speed when it does not (one axis
+ * is a blunter instrument than three, but a head-on still registers).
+ *
+ * A hit spans a few frames, so firing on the first sample over the threshold
+ * would grade every crash at barely-threshold. Instead the spike is tracked to
+ * its top and reported one frame after it peaks (or after `maxWaitMs`, for a
+ * pile-up that never stops rising) — a frame or two of latency, well under
+ * what a seat can resolve. The jolt collapsing between bangs is what re-arms
+ * it, so a wall grind thumps per bang rather than sixty times a second.
+ *
+ * Only a jolt that RAISES the acceleration magnitude opens an event: contact
+ * ending is as sharp a step as contact arriving, and without this rule every
+ * crash fired twice — once for the wall and once, moments later, for letting
+ * go of it.
+ */
+export function createCrashTracker({ maxWaitMs = 100 } = {}) {
+  let prevA = null;
+  let peak = 0; // g of the spike being tracked; 0 while idle
+  let waitedMs = 0;
+  let lastJolt = 0;
+
+  function accel(prev, cur) {
+    if (cur.surge !== undefined) {
+      return [cur.surge, cur.sway ?? 0, cur.heave ?? 0];
+    }
+    return [(cur.speed - prev.speed) / (cur.t - prev.t), 0, 0];
+  }
+
+  return {
+    /** @returns {number} peak jolt in g of a hit that just completed; else 0. */
+    update(prev, cur, thresholdG) {
+      if (!comparable(prev, cur) || !driving(cur)) {
+        prevA = null;
+        peak = 0;
+        lastJolt = 0;
+        return 0;
+      }
+      const a = accel(prev, cur);
+      const last = prevA;
+      prevA = a;
+      if (!last) return 0;
+
+      const dtMs = (cur.t - prev.t) * 1000;
+      const jolt =
+        (Math.hypot(a[0] - last[0], a[1] - last[1], a[2] - last[2]) / GRAVITY) *
+        (16.7 / dtMs);
+      lastJolt = jolt;
+
+      const rising =
+        Math.hypot(a[0], a[1], a[2]) > Math.hypot(last[0], last[1], last[2]);
+
+      if (peak === 0) {
+        if (jolt < thresholdG || !rising) return 0;
+        peak = jolt;
+        waitedMs = 0;
+        return 0; // wait a frame: the true peak is usually still coming
+      }
+      waitedMs += dtMs;
+      if (rising && jolt > peak) {
+        peak = jolt;
+        if (waitedMs < maxWaitMs) return 0;
+      }
+      const hit = peak;
+      peak = 0;
+      return hit;
+    },
+    reset() {
+      prevA = null;
+      peak = 0;
+      lastJolt = 0;
+    },
+    /** The live per-frame jolt in g, for the Data tab. */
+    get joltG() {
+      return lastJolt;
+    },
+  };
+}
+
+/**
  * The turbo dump: boost built under load, released when the throttle shuts.
  *
  * The boost field's units are undocumented and differ by reading — absolute bar

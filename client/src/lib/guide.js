@@ -80,11 +80,13 @@ export const GUIDE = {
   },
 
   impact: {
-    what: 'A single strike — a kerb, a rumble strip, a pothole, a landing.',
-    when: 'The moment one wheel\'s suspension moves more in a single packet than the sensitivity allows. Each wheel fires independently, so riding a kerb with two wheels hits twice.',
+    what: 'A single strike — a kerb, a rumble strip, a pothole, a landing, a crash.',
+    when: 'The moment one wheel\'s suspension moves more in a single packet than the sensitivity allows — each wheel fires independently, so riding a kerb with two wheels hits twice. Crashes are caught separately, from a sudden jump in the body acceleration: a wall stops the car without moving the suspension, so they would otherwise never register.',
     feel: 'A distinct knock with a definite end. It should punctuate the engine, not blend into it — if kerbs feel like the road getting louder rather than something striking the car, shorten the attack or give it priority.',
     controls: [
       ['Sensitivity', 'Suspension travel in one packet that counts as a strike. The single most important control here, and the one worth calibrating: measured on a real lap, a threshold picked by reasoning fired about sixteen times a second.'],
+      ['Crash trigger', 'The one-frame jolt in g that counts as contact. Braking and cornering build grip gradually, so anything past 2 g in a single frame is a hit — watch the Data tab\'s crash jolt during a shunt to place it.'],
+      ['Full strength at', 'The jolt that lands the crash at full level. Every detected crash starts from a solid knock and scales up to here.'],
       ['Wave', 'The oscillator shape.'],
       ['Frequency', 'Pitch. Sit it on the shaker resonance to be felt, a few Hz off the engine so kerbs are distinguishable by pitch alone.'],
       ['Level', 'Strength of a full-force hit. Strikes scale with how hard the wheel was hit, up to three times the threshold.'],

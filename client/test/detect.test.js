@@ -10,6 +10,7 @@ import { test } from 'node:test';
 import {
   comparable,
   createBoostTracker,
+  createCrashTracker,
   createDecelTracker,
   createRealtimeTracker,
   createTextureTracker,
@@ -246,4 +247,108 @@ test('the shared intensity ramp is flat below, linear across, capped above', () 
   // Dragging both ends together must not divide by zero.
   assert.equal(intensity(1, 1, 1), 0);
   assert.equal(intensity(2, 1, 1), 1);
+});
+
+// -- crash tracker ----------------------------------------------------------
+
+const G = 9.80665;
+
+/** Drive the tracker through a run of packets; returns every non-zero hit. */
+function crashRun(tracker, overs, thresholdG = 2) {
+  const hits = [];
+  let prev = null;
+  overs.forEach((over, i) => {
+    const cur = pkt(i + 1, over);
+    const hit = tracker.update(prev, cur, thresholdG);
+    if (hit > 0) hits.push(hit);
+    prev = cur;
+  });
+  return hits;
+}
+
+test('a wall fires one hit, graded by the peak jolt, not the first sample', () => {
+  const tracker = createCrashTracker();
+  // Cruising, then the accelerometer steps to -3g and on to -7g before the car
+  // comes off the wall. One hit, and it must carry the 4g frame, not the 3g one.
+  const hits = crashRun(tracker, [
+    { surge: 0 },
+    { surge: 0 },
+    { surge: -3 * G },
+    { surge: -7 * G },
+    { surge: -1 * G },
+    { surge: 0 },
+  ]);
+  assert.equal(hits.length, 1, `expected one hit, got ${hits.length}`);
+  assert.ok(Math.abs(hits[0] - 4) < 0.05, `peak frame was 4g, got ${hits[0]}`);
+});
+
+test('contact ending is not a second crash', () => {
+  const tracker = createCrashTracker();
+  // The step back from -6g to 0 is as sharp as the arrival, but the magnitude
+  // is falling — letting go of the wall must not thump again.
+  const hits = crashRun(tracker, [
+    { surge: 0 },
+    { surge: 0 },
+    { surge: -6 * G },
+    { surge: -6 * G },
+    { surge: 0 },
+    { surge: 0 },
+    { surge: 0 },
+  ]);
+  assert.equal(hits.length, 1);
+});
+
+test('braking and cornering, however hard, never read as a crash', () => {
+  const tracker = createCrashTracker();
+  // 0 to 2g of braking over ten frames — a full stand-on-the-pedal stop in a
+  // downforce car, arriving at 0.2g per frame.
+  const ramp = Array.from({ length: 12 }, (_, i) => ({
+    surge: -Math.min(2, i * 0.2) * G,
+  }));
+  // ...then held, then released: nothing anywhere in it.
+  const hits = crashRun(tracker, [...ramp, { surge: -2 * G }, { surge: 0 }]);
+  assert.deepEqual(hits, []);
+});
+
+test('a hit while already cornering at 3g still registers', () => {
+  const tracker = createCrashTracker();
+  const hits = crashRun(tracker, [
+    { surge: 0, sway: 3 * G },
+    { surge: 0, sway: 3 * G },
+    { surge: -5 * G, sway: 2 * G },
+    { surge: -5 * G, sway: 2 * G },
+  ]);
+  assert.equal(hits.length, 1);
+});
+
+test('a second, separate bang fires again', () => {
+  const tracker = createCrashTracker();
+  const bang = [{ surge: -5 * G }, { surge: -5 * G }, { surge: 0 }, { surge: 0 }];
+  const hits = crashRun(tracker, [{ surge: 0 }, { surge: 0 }, ...bang, ...bang]);
+  assert.equal(hits.length, 2, 'a bounce into a second wall is a second hit');
+});
+
+test('without an accelerometer a crash is read from road speed', () => {
+  const tracker = createCrashTracker();
+  // Packet A: no surge field at all. 40 m/s into a wall over two frames.
+  const hits = crashRun(tracker, [
+    { speed: 40 },
+    { speed: 40 },
+    { speed: 40 },
+    { speed: 15 },
+    { speed: 2 },
+    { speed: 2 },
+  ]);
+  assert.equal(hits.length, 1);
+  assert.ok(hits[0] > 10, `a real shunt reads huge in g, got ${hits[0]}`);
+});
+
+test('the crash tracker resets across a stream gap', () => {
+  const tracker = createCrashTracker();
+  const prev = pkt(1, { surge: 0 });
+  tracker.update(null, prev, 2);
+  // A teleport-length gap: state is meaningless, nothing may fire off it.
+  const cur = { ...pkt(2, { surge: -8 * G }), t: prev.t + (MAX_PACKET_GAP_MS + 50) / 1000 };
+  assert.equal(tracker.update(prev, cur, 2), 0);
+  assert.equal(tracker.joltG, 0);
 });

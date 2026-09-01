@@ -411,6 +411,17 @@ export function fireImpact(deltaMm, params) {
   return seconds;
 }
 
+/**
+ * Fire a crash through the impact voice at a strength the caller has already
+ * mapped from g (see session.svelte.js). Same shot, same ducking — a wall and
+ * a kerb should differ in size, not in character.
+ */
+export function fireCrash(strength, params) {
+  const seconds = impactVoice.fireAt(Math.min(1, Math.max(0, strength)), params);
+  duckFor('impact', seconds, params);
+  return seconds;
+}
+
 /** Fire the turbo dump, scaled by how much boost was standing when it shut. */
 export function fireBoost(params, strength = 1) {
   const seconds = boost.fire(params, { level: Math.min(1, Math.max(0, strength)) });

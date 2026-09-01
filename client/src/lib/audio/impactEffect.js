@@ -34,21 +34,29 @@ export function init(ctx, target) {
 }
 
 /**
- * Fire one impact.
+ * Fire one impact from suspension movement.
  *
  * @param deltaMm suspension movement that triggered it, for strength scaling
  * @returns {number} how long the shot sounds, in seconds — ducking needs it.
  */
 export function fire(deltaMm, params) {
+  // Scale towards full strength at 3x the threshold, then cap so one enormous
+  // hit cannot swamp everything else.
+  return fireAt(Math.min(1, deltaMm / (params.impact.thresholdMm * 3)), params);
+}
+
+/**
+ * Fire one impact at a strength already decided (0..1). Crashes come in here:
+ * their severity is measured in g, not millimetres, so the caller owns the
+ * mapping and the shot itself is identical either way.
+ */
+export function fireAt(strength, params) {
   const ctx = context();
   if (!ctx || !destination || live >= MAX_CONCURRENT) return 0;
 
-  const { freq, wave, attackMs, decayMs, sustain, holdMs, releaseMs, volume, thresholdMm } =
+  const { freq, wave, attackMs, decayMs, sustain, holdMs, releaseMs, volume } =
     params.impact;
 
-  // Scale towards full strength at 3x the threshold, then cap so one enormous
-  // hit cannot swamp everything else.
-  const strength = Math.min(1, deltaMm / (thresholdMm * 3));
   const peak = volume * strength;
   if (peak <= 0) return 0;
 

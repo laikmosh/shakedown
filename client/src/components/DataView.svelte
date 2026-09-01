@@ -163,6 +163,12 @@
             </dd>
           </div>
           <div>
+            <dt>Crash jolt (1s peak)</dt>
+            <dd class:flag={derived.joltG >= params.impact.crashG}>
+              {num(derived.joltG)} g
+            </dd>
+          </div>
+          <div>
             <dt>Wheelspin / lockup</dt>
             <dd>{pct(slip?.spinRatio)} / {pct(slip?.lockRatio)}</dd>
           </div>
@@ -179,7 +185,10 @@
             Deceleration is measured, not differentiated — this format carries
             real longitudinal acceleration ({num(derived.surge)} m/s²).
           {/if}
-          Texture is the RMS of all four wheels' suspension movement, and slip is
+          Texture is the RMS of all four wheels' suspension movement. Crash jolt
+          is the biggest one-frame change of the acceleration vector in the last
+          second — driving keeps it in tenths of a g, contact does not — and it
+          is what the Impact voice's crash trigger reads. Slip is
           split by sign — spin drives Screech, lockup drives Lockup. Highlighted
           past each voice's threshold, which is how those sliders get set from
           something real. Surface is FL FR RL RR: T tarmac, C kerb, D dirt,

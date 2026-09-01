@@ -1,5 +1,29 @@
 # Changelog
 
+## 2.1.0 — 2026-08-30
+
+### Added
+- **Crash detection.** The Impact voice now fires on collisions, which the
+  suspension-based detector could never see: a wall stops the car without
+  moving a wheel. The trigger is a sudden one-frame jump in the body
+  acceleration vector — any direction, so head-ons, shunts from behind,
+  side-swipes and landings all count — measured from `surge`/`sway`/`heave`
+  when the console sends body acceleration and differentiated from road speed
+  when it does not. Grip builds in tenths of a g per frame, so ordinary
+  driving cannot trip it; a hit is graded by its peak jolt and only a rising
+  acceleration magnitude opens one, so letting go of the wall is not a second
+  crash. Two new Impact controls (crash trigger, full strength at) and a live
+  "crash jolt" readout in the Data tab to set them from a real shunt.
+
+### Changed
+- **Screech and Lockup arrive earlier.** Rig-measured retune: the game's
+  audible squeal starts well before gross wheelspin, and the old ramps kept
+  both voices near-silent through everything short of a spin. Screech now
+  triggers at 6% slip (was 7%) and reaches full strength at a 25% slide
+  (was 50%); Lockup triggers at 5% (was 8%) and is full at 25% (was 40%),
+  which also lets a lateral slide — read as the car outrunning its wheels —
+  register at drift angles that used to stay silent.
+
 ## 2.0.0 — 2026-08-28
 
 The standalone release. Formerly `gt7-haptics`, a single-game deployment;

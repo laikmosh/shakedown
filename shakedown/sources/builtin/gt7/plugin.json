@@ -1,7 +1,7 @@
 {
   "id": "gt7",
   "name": "Gran Turismo 7",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "game": "Gran Turismo 7 (PS5 / PS4, update 1.42+ for the extended fields)",
   "description": "Live telemetry from a PlayStation on the local network. Sends the console a heartbeat and decrypts the 60Hz stream it answers with, negotiating the richest packet format the console supports.",
   "author": "Shakedown",

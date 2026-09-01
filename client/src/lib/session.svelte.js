@@ -8,6 +8,7 @@
 import * as graph from './audio/graph.js';
 import {
   createBoostTracker,
+  createCrashTracker,
   createDecelTracker,
   createRealtimeTracker,
   createTextureTracker,
@@ -97,6 +98,20 @@ export function slipState() {
 const decel = createDecelTracker();
 const texture = createTextureTracker();
 const boost = createBoostTracker();
+const crash = createCrashTracker();
+/**
+ * Rolling 1s peak of the crash jolt, same shape as the suspension peaks and for
+ * the same reason: the Data tab has to show what a shunt actually reads or the
+ * crash threshold can only ever be guessed at.
+ */
+let joltPeakG = 0;
+let joltPeakAt = 0;
+/**
+ * A graze at exactly the threshold still gets a solid knock: crossing crashG is
+ * itself the event — nothing in ordinary driving does — and a crash the seat
+ * reports at whisper level reads as a miss, which is the original complaint.
+ */
+const CRASH_FLOOR = 0.4;
 const balance = createBalanceCalibrator();
 const flags = { onLimiter: false, tcs: false, asm: false, turbo: false, car: 0 };
 let lastBoostDump = 0;
@@ -115,6 +130,7 @@ export function derivedState() {
   return {
     decelG: decel.g,
     textureMm: texture.mm,
+    joltG: joltPeakG,
     boostFloor: boost.floor,
     lastBoostDump,
     format,
@@ -185,6 +201,7 @@ function resetStream() {
   decel.reset();
   texture.reset();
   boost.reset();
+  crash.reset();
   // Balance deliberately survives a reconnect: what neutral looks like belongs
   // to the car, not to the WebSocket, and relearning it after every WiFi hiccup
   // would leave the two voices silent for most of a session.
@@ -277,6 +294,12 @@ function onPacket(packet, arrivalMs) {
   const textureMm = texture.update(prev, packet);
   const boostDump = boost.update(prev, packet);
   if (boostDump > 0) lastBoostDump = boostDump;
+  const crashHitG = crash.update(prev, packet, params.impact.crashG);
+  if (arrivalMs - joltPeakAt > PEAK_WINDOW_MS) {
+    joltPeakG = 0;
+    joltPeakAt = arrivalMs;
+  }
+  if (crash.joltG > joltPeakG) joltPeakG = crash.joltG;
 
   if (calibrate.running()) {
     calibrate.observe({
@@ -384,6 +407,15 @@ function onPacket(packet, arrivalMs) {
     if (params.impact.enabled) {
       for (const hit of detectImpacts(prev, packet, params.impact.thresholdMm)) {
         graph.fireImpact(hit.deltaMm, params);
+        firedAt.impact = arrivalMs;
+      }
+      if (crashHitG > 0) {
+        graph.fireCrash(
+          CRASH_FLOOR +
+            (1 - CRASH_FLOOR) *
+              intensity(crashHitG, params.impact.crashG, params.impact.crashFullG),
+          params
+        );
         firedAt.impact = arrivalMs;
       }
     }

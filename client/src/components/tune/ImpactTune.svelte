@@ -54,6 +54,21 @@
   <Calibrate voice="impact" />
 </Section>
 
+<Section title="Crashes" summary="{params.impact.crashG.toFixed(1)} g">
+  <p class="hint">
+    Walls and other cars barely move the suspension — a crash is caught from the
+    accelerometer instead: a sudden one-frame jump in g, in any direction, that
+    no amount of braking or cornering can produce. The Data tab shows the live
+    jolt so this can be set from a real shunt.
+  </p>
+  <Slider label="Crash trigger" bind:value={params.impact.crashG} min={0.5} max={6} step={0.1}
+    unit=" g" format={(v) => v.toFixed(1)}
+    hint="Jolt that counts as contact. Grip builds in tenths of a g per frame, so 2 g is already nothing but crashes." />
+  <Slider label="Full strength at" bind:value={params.impact.crashFullG} min={2} max={15} step={0.5}
+    unit=" g" format={(v) => v.toFixed(1)}
+    hint="Jolt that lands the hit at full level. Every detected crash starts from a solid knock and scales up to here." />
+</Section>
+
 <Section title="Sound" summary="{params.impact.wave} · {params.impact.freq.toFixed(0)} Hz" open={false}>
   <WaveSelect bind:value={params.impact.wave} />
   <Slider label="Frequency" bind:value={params.impact.freq} min={20} max={80} step={0.5}

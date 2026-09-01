@@ -117,6 +117,14 @@ export const DEFAULTS = {
     // why broadband bursts were not.
     wave: 'square',
     thresholdMm: 4,
+    // Crashes come in through the accelerometer, not the suspension: a wall
+    // stops the car without moving a wheel, which is why suspension-triggered
+    // impacts alone never register a shunt. The trigger is a one-frame jump in
+    // the body-acceleration vector, in g — pedals and grip build in tenths of
+    // a g per frame, so a jump past crashG is contact (see detect.js). Strength
+    // ramps to full at crashFullG.
+    crashG: 2,
+    crashFullG: 6,
     freq: 31,
     attackMs: 3,
     decayMs: 185,
@@ -155,11 +163,14 @@ export const DEFAULTS = {
     volume: 0.79,
     // Slip as a fraction of road speed. Measured baseline on a real lap is a
     // steady 4% — driven wheels always turn a bit faster than the car — so the
-    // threshold has to clear that or it screeches continuously. 7% is where
-    // real wheelspin starts on the reference rig's laps.
-    thresholdPct: 0.07,
-    /** Slip ratio at which the effect reaches full strength. */
-    fullPct: 0.5,
+    // threshold has to clear that or it screeches continuously. 6% sits just
+    // clear of it: the game's audible squeal starts well before gross
+    // wheelspin, and at the original 7% the seat arrived late to every slide.
+    thresholdPct: 0.06,
+    // Slip ratio at which the effect reaches full strength. A 25% slide is
+    // already a proper one; the original 50% kept the voice near-silent
+    // through everything short of a spin, which read as "not working".
+    fullPct: 0.25,
     /** 'auto' works the telemetry unit out from the data; see lib/slip.js. */
     unit: 'auto',
   },
@@ -187,8 +198,11 @@ export const DEFAULTS = {
     sustain: 0.8,
     releaseMs: 140,
     volume: 0.67,
-    thresholdPct: 0.08,
-    fullPct: 0.4,
+    // 5% also catches the scrub of a car sliding more than it is rolling —
+    // a pure lateral slide reads as the car outrunning its wheels, and at the
+    // original 8% a drift had to pass ~20° before this side said anything.
+    thresholdPct: 0.05,
+    fullPct: 0.25,
   },
   /**
    * Understeer: the car turning less than it was asked to.

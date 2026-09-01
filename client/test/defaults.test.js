@@ -138,6 +138,15 @@ test('braking triggers above engine braking and below a real stop', () => {
   assert.ok(DEFAULTS.brake.fullG <= 2, 'a road car cannot reach 2g');
 });
 
+test('the crash trigger clears anything the pedals can produce', () => {
+  // The crash detector reads the per-frame CHANGE of the acceleration vector.
+  // Grip builds over tenths of a second — the hardest braking onset measures
+  // around 0.2-0.3g per frame — so the trigger must sit far above that, and
+  // below it lies the machine-gun failure mode every threshold here fears.
+  assert.ok(DEFAULTS.impact.crashG >= 1.5, 'driving must never read as a crash');
+  assert.ok(DEFAULTS.impact.crashFullG > DEFAULTS.impact.crashG);
+});
+
 test('profiles capture the feel and leave the tuning aids alone', () => {
   // The resonance sweep is a property of the transducer bolted to the seat and
   // the test sliders are scratch values; neither changes with the car, and
