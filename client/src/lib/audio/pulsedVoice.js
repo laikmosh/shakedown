@@ -22,28 +22,33 @@
  * pulses.
  */
 
+import { applyWave, waveKey } from './phase.js';
 import { ramp, TAU_FAST, TAU_SLIDER } from './scheduling.js';
 
 const DEPTH = 0.5;
 
 /**
  * @param name the params group this voice reads — `params[name]` must carry
- *   wave, freq, rateHz and volume.
+ *   wave, phaseDeg, freq, rateHz and volume.
  */
 export function createPulsedVoice(name) {
+  let audioCtx = null;
   let osc = null;
   let lfo = null;
   let level = null;
   let active = false;
+  let appliedWave = null;
 
   return {
     name,
 
     init(ctx, destination, params) {
       const settings = params[name];
+      audioCtx = ctx;
 
       osc = ctx.createOscillator();
-      osc.type = settings.wave ?? 'square';
+      appliedWave = waveKey(settings.wave ?? 'square', settings.phaseDeg);
+      applyWave(ctx, osc, settings.wave ?? 'square', settings.phaseDeg);
       osc.frequency.value = settings.freq;
 
       const chop = ctx.createGain();
@@ -71,8 +76,11 @@ export function createPulsedVoice(name) {
       const settings = params[name];
       ramp(osc.frequency, settings.freq, TAU_SLIDER);
       ramp(lfo.frequency, settings.rateHz, TAU_SLIDER);
-      const wave = settings.wave ?? 'square';
-      if (osc.type !== wave) osc.type = wave;
+      const key = waveKey(settings.wave ?? 'square', settings.phaseDeg);
+      if (key !== appliedWave) {
+        appliedWave = key;
+        applyWave(audioCtx, osc, settings.wave ?? 'square', settings.phaseDeg);
+      }
     },
 
     /**

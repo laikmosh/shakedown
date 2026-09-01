@@ -14,6 +14,7 @@
  * `deltaMm` scales the peak, so a kerb still lands harder than a ripple.
  */
 
+import { applyWave } from './phase.js';
 import { context } from './scheduling.js';
 
 /** Enough headroom for rumble-strip machine-gunning without pathological pileup. */
@@ -54,7 +55,7 @@ export function fireAt(strength, params) {
   const ctx = context();
   if (!ctx || !destination || live >= MAX_CONCURRENT) return 0;
 
-  const { freq, wave, attackMs, decayMs, sustain, holdMs, releaseMs, volume } =
+  const { freq, wave, phaseDeg, attackMs, decayMs, sustain, holdMs, releaseMs, volume } =
     params.impact;
 
   const peak = volume * strength;
@@ -66,7 +67,7 @@ export function fireAt(strength, params) {
   const release = releaseMs / 1000;
 
   const osc = ctx.createOscillator();
-  osc.type = wave ?? 'sine';
+  applyWave(ctx, osc, wave ?? 'sine', phaseDeg);
   osc.frequency.value = freq;
 
   const gain = ctx.createGain();

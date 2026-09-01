@@ -5,6 +5,7 @@
   import VoiceAbout from './VoiceAbout.svelte';
   import Slider from '../Slider.svelte';
   import VoiceHeader from './VoiceHeader.svelte';
+  import PhaseSlider from './PhaseSlider.svelte';
   import WaveSelect from '../WaveSelect.svelte';
   import * as graph from '../../lib/audio/graph.js';
   import { activeBand, bandPosition } from '../../lib/audio/engineEffect.js';
@@ -70,6 +71,7 @@
   summary="{params.engine.wave} · {params.engine.freqMin.toFixed(0)}–{params.engine.freqMax.toFixed(0)} Hz"
 >
   <WaveSelect bind:value={params.engine.wave} />
+  <PhaseSlider bind:value={params.engine.phaseDeg} />
   <Slider label="Frequency at idle" bind:value={params.engine.freqMin} min={20} max={80} step={0.5}
     unit=" Hz" format={(v) => v.toFixed(1)} />
   <Slider label="Frequency at limit" bind:value={params.engine.freqMax} min={20} max={80} step={0.5}

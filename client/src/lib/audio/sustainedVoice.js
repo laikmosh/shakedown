@@ -18,16 +18,18 @@
  * already moving.
  */
 
+import { applyWave, waveKey } from './phase.js';
 import { LOOKAHEAD, ramp, TAU_FAST, TAU_SLIDER } from './scheduling.js';
 
 /**
  * @param name the params group this voice reads — `params[name]` must carry
- *   wave, freq, attackMs, decayMs, sustain, releaseMs and volume.
+ *   wave, phaseDeg, freq, attackMs, decayMs, sustain, releaseMs and volume.
  */
 export function createSustainedVoice(name) {
   let ctx = null;
   let osc = null;
   let gain = null;
+  let appliedWave = null;
 
   /** True while the note is held, i.e. while the condition is happening. */
   let held = false;
@@ -51,7 +53,8 @@ export function createSustainedVoice(name) {
       ctx = context;
 
       osc = ctx.createOscillator();
-      osc.type = params[name].wave ?? 'sine';
+      appliedWave = waveKey(params[name].wave ?? 'sine', params[name].phaseDeg);
+      applyWave(ctx, osc, params[name].wave ?? 'sine', params[name].phaseDeg);
       osc.frequency.value = params[name].freq;
 
       gain = ctx.createGain();
@@ -69,9 +72,13 @@ export function createSustainedVoice(name) {
       if (!osc) return;
       ramp(osc.frequency, params[name].freq, TAU_SLIDER);
       // Not an AudioParam, so it cannot be ramped; switching can click, which is
-      // acceptable while tuning and never happens mid-note.
-      const wave = params[name].wave ?? 'sine';
-      if (osc.type !== wave) osc.type = wave;
+      // acceptable while tuning and never happens mid-note. Keyed so a slider
+      // moving elsewhere does not re-apply the same waveform on every change.
+      const key = waveKey(params[name].wave ?? 'sine', params[name].phaseDeg);
+      if (key !== appliedWave) {
+        appliedWave = key;
+        applyWave(ctx, osc, params[name].wave ?? 'sine', params[name].phaseDeg);
+      }
     },
 
     /**

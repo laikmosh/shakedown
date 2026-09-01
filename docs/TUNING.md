@@ -30,6 +30,12 @@ frequency.
 - Test fires take the real signal path — solo, mute, channel routing and
   ducking all apply — so what you tune is what you get when driving.
 
+When two voices sit near the same frequency — deliberate on a shaker, where
+everything crowds the resonance — their sum depends on relative **Phase**: in
+step they reinforce, half a turn apart they thin each other out. Each voice's
+Sound section has a phase control; hold both voices and turn one until the
+overlap feels right. It does nothing audible on a voice alone.
+
 Use solo to hear one voice at a time. Then set **Priority** on the events that
 get lost: a prioritised effect pulls the others down while it sounds, which is
 what keeps a shift thump from blending into the engine drone when one

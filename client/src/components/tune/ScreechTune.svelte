@@ -6,6 +6,7 @@
   import Slider from '../Slider.svelte';
   import VoiceHeader from './VoiceHeader.svelte';
   import VoiceScope from './VoiceScope.svelte';
+  import PhaseSlider from './PhaseSlider.svelte';
   import WaveSelect from '../WaveSelect.svelte';
   import * as graph from '../../lib/audio/graph.js';
   import { params } from '../../lib/params.svelte.js';
@@ -82,6 +83,7 @@
 
 <Section title="Sound" summary="{params.screech.wave} · {params.screech.freq.toFixed(0)} Hz" open={false}>
   <WaveSelect bind:value={params.screech.wave} />
+  <PhaseSlider bind:value={params.screech.phaseDeg} />
   <Slider label="Frequency" bind:value={params.screech.freq} min={20} max={80} step={0.5}
     unit=" Hz" format={(v) => v.toFixed(1)} />
   <Slider label="Level" bind:value={params.screech.volume} min={0} max={1} step={0.01} />

@@ -8,4 +8,4 @@ This file is the single source of the version: pyproject.toml reads it from
 here, the update manager compares against it, and /health reports it.
 """
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"

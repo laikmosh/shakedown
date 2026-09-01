@@ -22,20 +22,23 @@
  * than absolute values so they carry across cars with different redlines.
  */
 
+import { applyWave, waveKey } from './phase.js';
 import { ramp, TAU_FAST } from './scheduling.js';
 
 /** Used when a car reports no rev limit, so the ratio never divides by zero. */
 export const RPM_MAX_FALLBACK = 8000;
 
+let audioCtx = null;
 let osc = null;
 let gain = null;
 let currentWave = null;
 
 export function init(ctx, destination, params) {
+  audioCtx = ctx;
   osc = ctx.createOscillator();
-  osc.type = params.engine.wave;
+  currentWave = waveKey(params.engine.wave, params.engine.phaseDeg);
+  applyWave(ctx, osc, params.engine.wave, params.engine.phaseDeg);
   osc.frequency.value = params.engine.freqMin;
-  currentWave = params.engine.wave;
 
   gain = ctx.createGain();
   gain.gain.value = 0;
@@ -49,9 +52,10 @@ export function applyParams(params) {
   // Frequency now follows RPM, so it is set by update() rather than here.
   // Waveform is not an AudioParam and cannot be ramped. Switching it can click,
   // which is acceptable: it happens while tuning, never while driving.
-  if (params.engine.wave !== currentWave) {
-    currentWave = params.engine.wave;
-    osc.type = currentWave;
+  const key = waveKey(params.engine.wave, params.engine.phaseDeg);
+  if (key !== currentWave) {
+    currentWave = key;
+    applyWave(audioCtx, osc, params.engine.wave, params.engine.phaseDeg);
   }
 }
 

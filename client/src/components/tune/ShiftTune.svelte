@@ -6,6 +6,7 @@
   import TestButton from '../TestButton.svelte';
   import VoiceHeader from './VoiceHeader.svelte';
   import VoiceScope from './VoiceScope.svelte';
+  import PhaseSlider from './PhaseSlider.svelte';
   import WaveSelect from '../WaveSelect.svelte';
   import * as graph from '../../lib/audio/graph.js';
   import { params } from '../../lib/params.svelte.js';
@@ -59,6 +60,7 @@
 
 <Section title="Sound" summary="{params.shift.wave} · {params.shift.freq.toFixed(0)} Hz">
   <WaveSelect bind:value={params.shift.wave} />
+  <PhaseSlider bind:value={params.shift.phaseDeg} />
   <Slider label="Frequency" bind:value={params.shift.freq} min={20} max={80} step={0.5}
     unit=" Hz" format={(v) => v.toFixed(1)} />
   <Slider label="Level" bind:value={params.shift.volume} min={0} max={1} step={0.01} />

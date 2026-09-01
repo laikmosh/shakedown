@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.0 — 2026-09-01
+
+### Added
+- **Phase control on every voice**, in the Sound section next to the waveform.
+  Degrees, in steps of 5. Inaudible on a voice alone — it decides how voices
+  near the same frequency sum at the shaker: in step they reinforce, half a
+  turn apart they thin each other out. On the one-shots it also shapes the
+  first edge of the hit (90° starts a sine at its crest). Web Audio
+  oscillators have no phase input, so off-zero angles synthesize a rotated
+  PeriodicWave from the spec's own oscillator series (128 harmonics, level
+  invariant under rotation); at 0° the native oscillator is used, so the
+  default sound is bit-for-bit what it always was.
+
 ## 2.1.0 — 2026-08-30
 
 ### Added

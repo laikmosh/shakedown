@@ -30,6 +30,10 @@ export const SHARED = [
     'While this voice sounds, the others are pulled down — see Ducking. Use it on events that get lost in the engine drone; it is meaningless on voices that sound continuously.',
   ],
   [
+    'Phase',
+    'Where in its cycle the wave starts, in degrees. Inaudible on a voice alone — it decides how this voice sums with another near the same frequency: in step they reinforce, half a turn apart they thin each other out. Hold both voices and turn until the overlap feels right. On the one-shots it also shapes the very first edge of the hit — 90° starts a sine at its crest.',
+  ],
+  [
     'Channel',
     'Which output it goes to. Both sends full level to each side, not the −3 dB a stereo panner would.',
   ],

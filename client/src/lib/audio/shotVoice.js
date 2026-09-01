@@ -16,6 +16,7 @@
  * idiom as closing the engine's frequency range to get a fixed tone back.
  */
 
+import { applyWave } from './phase.js';
 import { context, now, shot, LOOKAHEAD } from './scheduling.js';
 
 const ATTACK = 0.003;
@@ -46,13 +47,16 @@ export function createShotVoice(name) {
       const ctx = context();
       if (!ctx || !destination) return 0;
 
-      const { freq, wave, decayMs, volume } = params[name];
+      const { freq, wave, phaseDeg, decayMs, volume } = params[name];
       const peak = volume * level;
       if (peak <= 0) return 0;
       const decay = decayMs / 1000;
 
       const osc = ctx.createOscillator();
-      osc.type = wave ?? 'sine';
+      // A fresh oscillator starts its waveform at the wave's own zero, so on a
+      // shot the phase is literally the shape of the first millisecond: 90°
+      // begins a sine at its crest, a harder leading edge than easing up.
+      applyWave(ctx, osc, wave ?? 'sine', phaseDeg);
       osc.frequency.value = Math.max(MIN_FREQ, freq + freqOffset);
 
       const gain = ctx.createGain();

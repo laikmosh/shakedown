@@ -12,6 +12,7 @@
   import VoiceAbout from './VoiceAbout.svelte';
   import Slider from '../Slider.svelte';
   import VoiceHeader from './VoiceHeader.svelte';
+  import PhaseSlider from './PhaseSlider.svelte';
   import WaveSelect from '../WaveSelect.svelte';
   import * as graph from '../../lib/audio/graph.js';
   import { params } from '../../lib/params.svelte.js';
@@ -80,6 +81,7 @@
     unit=" /s" format={(v) => String(Math.round(v))}
     hint="Slow reads as a judder, fast as a buzz. This is the whole character of the effect." />
   <WaveSelect bind:value={p.wave} />
+  <PhaseSlider bind:value={p.phaseDeg} />
   <Slider label="Frequency" bind:value={p.freq} min={20} max={80} step={0.5}
     unit=" Hz" format={(v) => v.toFixed(1)} />
   <Slider label="Level" bind:value={p.volume} min={0} max={1} step={0.01} />

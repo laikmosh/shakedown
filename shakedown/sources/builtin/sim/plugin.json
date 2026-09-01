@@ -1,7 +1,7 @@
 {
   "id": "sim",
   "name": "Simulator",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "game": "None — synthetic telemetry",
   "description": "Generates plausible 60Hz telemetry with no game in the loop: rev sweeps that wrap into gear changes, kerb strikes, braking with front lockup, spells on the limiter, TCS interventions, a turbo that spools and dumps, a weave for the balance voices, and cycling surfaces. Every voice can be tuned against it.",
   "author": "Shakedown",

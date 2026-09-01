@@ -7,6 +7,7 @@
   import TestButton from '../TestButton.svelte';
   import VoiceHeader from './VoiceHeader.svelte';
   import VoiceScope from './VoiceScope.svelte';
+  import PhaseSlider from './PhaseSlider.svelte';
   import WaveSelect from '../WaveSelect.svelte';
   import * as graph from '../../lib/audio/graph.js';
   import { params } from '../../lib/params.svelte.js';
@@ -71,6 +72,7 @@
 
 <Section title="Sound" summary="{params.impact.wave} · {params.impact.freq.toFixed(0)} Hz" open={false}>
   <WaveSelect bind:value={params.impact.wave} />
+  <PhaseSlider bind:value={params.impact.phaseDeg} />
   <Slider label="Frequency" bind:value={params.impact.freq} min={20} max={80} step={0.5}
     unit=" Hz" format={(v) => v.toFixed(1)}
     hint="Sit it on the shaker's resonance to be felt; a few Hz off the engine tells kerbs apart by pitch." />

@@ -81,6 +81,12 @@ class MockNode {
     return target;
   }
   disconnect() {}
+  setPeriodicWave(wave) {
+    this.periodicWave = wave;
+    // Counted so a test can tell "applied once" from "rebuilt on every slider".
+    this.periodicWaveSets = (this.periodicWaveSets ?? 0) + 1;
+    this.type = 'custom'; // what a real OscillatorNode reports afterwards
+  }
   start() {
     this.started = true;
   }
@@ -144,6 +150,11 @@ class MockContext {
     node.numberOfInputs = count;
     return node;
   }
+  createPeriodicWave(real, imag) {
+    // Not a node: real PeriodicWaves are opaque coefficient holders. Keeping
+    // the arrays visible is what lets the phase tests check the actual math.
+    return { real, imag };
+  }
   createChannelSplitter(count) {
     const node = this.#make('splitter', {});
     node.numberOfOutputs = count;
@@ -180,6 +191,7 @@ globalThis.AudioContext = MockContext;
 
 const graph = await import('../src/lib/audio/graph.js');
 const { curve, lastOutput } = await import('../src/lib/audio/engineEffect.js');
+const phase = await import('../src/lib/audio/phase.js');
 const { DEFAULTS } = await import('../src/lib/defaults.js');
 
 /**
@@ -1168,4 +1180,68 @@ test('a voice assigned to another device is silent here, and does not solo-lock'
   params.engine.zone = 'all';
   graph.setDeviceZone('all');
   assert.equal(graph.effectAudible('engine', params), true, 'and it comes back');
+});
+
+// -- phase -----------------------------------------------------------------
+
+test('phase zero stays on the native oscillator; off zero swaps in a rotated wave', async () => {
+  const ctx = await graph.start(params);
+  // Shots read phase at fire time, so a fresh node shows the whole path.
+  let before = ctx.created.length;
+  graph.shift.fire(params); // phaseDeg ships at 0
+  let osc = ctx.created.slice(before).find((n) => n.kind === 'oscillator');
+  assert.equal(osc.type, params.shift.wave, 'the default sound must be the native one, bit for bit');
+  assert.equal(osc.periodicWave, undefined);
+
+  params.shift.phaseDeg = 90;
+  before = ctx.created.length;
+  graph.shift.fire(params);
+  osc = ctx.created.slice(before).find((n) => n.kind === 'oscillator');
+  assert.equal(osc.type, 'custom');
+  assert.ok(osc.periodicWave, 'a shifted shot must carry the rotated wave');
+});
+
+test('the rotation is the textbook one, and the knob cannot change the level', async () => {
+  const ctx = await graph.start(params);
+  const sine90 = phase.phasedWave(ctx, 'sine', 90);
+  assert.ok(Math.abs(sine90.real[1] - 1) < 1e-6, '90 degrees turns sine into cosine');
+  assert.ok(Math.abs(sine90.imag[1]) < 1e-6);
+  const sine180 = phase.phasedWave(ctx, 'sine', 180);
+  assert.ok(Math.abs(sine180.imag[1] + 1) < 1e-6, '180 degrees is a polarity inversion');
+  // Each harmonic keeps its energy whatever the angle — a phase shift is a pure
+  // time shift, which is what stops this slider doubling as a volume control.
+  const square = phase.phasedWave(ctx, 'square', 45);
+  for (const n of [1, 3, 5]) {
+    const magnitude = Math.hypot(square.real[n], square.imag[n]);
+    assert.ok(Math.abs(magnitude - 4 / (n * Math.PI)) < 1e-6, `harmonic ${n} lost energy`);
+  }
+  assert.equal(square.real[2], 0, 'a square has no even harmonics to rotate');
+  // And the same angle on the same context is the same object, not a rebuild.
+  assert.equal(phase.phasedWave(ctx, 'triangle', 45), phase.phasedWave(ctx, 'triangle', 45));
+});
+
+test('a held voice re-applies its wave only when the waveform actually changes', async () => {
+  const ctx = await graph.start(params);
+  // Tag the screech oscillator with a sentinel frequency so it can be found
+  // among the graph's other persistent oscillators.
+  params.screech.freq = 61.5;
+  graph.applyParams(params);
+  const osc = ctx.created.find(
+    (n) => n.kind === 'oscillator' && !n.stopped && n.frequency.value === 61.5
+  );
+  assert.ok(osc, 'could not locate the screech oscillator');
+
+  params.screech.phaseDeg = 90;
+  graph.applyParams(params);
+  assert.equal(osc.periodicWaveSets, 1);
+  graph.applyParams(params); // an unrelated slider move re-applies everything
+  assert.equal(osc.periodicWaveSets, 1, 'same waveform must not be rebuilt per slider move');
+
+  params.screech.phaseDeg = 180;
+  graph.applyParams(params);
+  assert.equal(osc.periodicWaveSets, 2, 'a new angle is a new waveform');
+
+  params.screech.phaseDeg = 0;
+  graph.applyParams(params);
+  assert.equal(osc.type, params.screech.wave, 'back at zero the native type returns');
 });
