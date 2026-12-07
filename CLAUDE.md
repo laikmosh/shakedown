@@ -72,7 +72,7 @@ gotchas that are not visible from the code alone.
 
 ## In this monorepo (delete this section on extraction)
 
-This directory lives inside `~/.homebridge` but is untracked by that repo —
+This directory lives inside `~/Desktop/repos.noSync/homebridge` but is untracked by that repo —
 it is extraction-ready. The private deployment (Lima VM, host networking,
 sync script) is documented in the parent repo's CLAUDE.md; nothing in THIS
 directory may reference that infrastructure, so the directory can become the
